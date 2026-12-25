@@ -1,0 +1,7 @@
+secrets.env
+__pycache__/
+*.pyc
+.state/
+cache/
+pc_log.txt
+docs/_dev_*.json

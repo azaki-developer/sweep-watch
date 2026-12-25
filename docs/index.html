@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sweep Watch: gold and Nasdaq signals, tested first</title>
+<meta name="description" content="A personal watch page for gold and Nasdaq. Every method is tested on real prices since 2019 before it may send an alert.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e9edf0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1216" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317202a'/%3E%3Cpath d='M4 13h24' stroke='%239887ef' stroke-width='2.5'/%3E%3Cpath d='M16 5v22' stroke='%23fff' stroke-width='2'/%3E%3Crect x='12' y='15' width='8' height='8' fill='%23e8703a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header>
+  <h1>Sweep Watch</h1>
+  <div class="tabs" role="tablist" aria-label="Market">
+    <button role="tab" id="tab-NAS100" data-market="NAS100">Nasdaq</button>
+    <button role="tab" id="tab-XAUUSD" data-market="XAUUSD">Gold</button>
+  </div>
+  <p id="fresh" role="status">Loading prices…</p>
+</header>
+
+<main>
+  <section class="now" aria-label="Now">
+    <p class="price"><span id="price">–</span><small id="price-note"></small></p>
+    <p id="bias"></p>
+    <form id="shift">
+      <label for="broker">Close of that candle at your broker</label>
+      <input id="broker" inputmode="decimal" autocomplete="off" placeholder="optional">
+      <output id="shift-out" for="broker"></output>
+    </form>
+  </section>
+
+  <section class="pick" aria-label="Method">
+    <div id="methods" role="radiogroup" aria-label="Method"></div>
+    <label class="check"><input type="checkbox" id="kl"> Only with the daily key level</label>
+  </section>
+
+  <section class="desk">
+    <figure>
+      <div class="bar">
+        <div class="tf" role="group" aria-label="Candle size">
+          <button data-tf="15">15 min</button><button data-tf="60">1 hour</button><button data-tf="240">4 hours</button>
+        </div>
+        <button id="latest">Latest</button>
+      </div>
+      <canvas id="chart" tabindex="0" role="img" aria-label="Candle chart. The list of signals has the same information as text."></canvas>
+      <figcaption id="read" aria-live="off">Drag to move, wheel or pinch to zoom. Tap a triangle to see that trade.</figcaption>
+    </figure>
+    <aside>
+      <h2 id="log-title">Signals, last 12 days</h2>
+      <ol id="log"></ol>
+    </aside>
+  </section>
+
+  <section class="test">
+    <h2>Does it work?</h2>
+    <p id="verdict"></p>
+    <figure class="curve">
+      <figcaption>Result of every trade added up, after costs, in R (1 R = the money risked on one trade)</figcaption>
+      <div id="curve"></div>
+    </figure>
+    <div class="scroll"><table id="table"></table></div>
+    <p class="fine" id="marks"></p>
+  </section>
+
+  <section class="rules">
+    <h2>The rules</h2>
+    <details><summary>Daily key level</summary>
+      <p>Add yesterday's high, low and close, and divide by three. Price above this level: look for buys. Price below it: look for sells. Traders also call it the daily pivot.</p></details>
+    <details><summary>Gap with the trend (Nasdaq)</summary>
+      <p>Only between 10:00 and 15:00 New York time, one trade per day. Price must be above its 200-candle average for buys, below it for sells.</p>
+      <p>Three candles in a row leave a gap: candle 3 does not touch candle 1. The order waits at the edge of candle 1. The stop sits just behind candle 1. Half closes at 2R, the rest at 5R. If the price first runs away from the gap, or six hours pass, the order is deleted.</p></details>
+    <details><summary>CRT: candle range (gold)</summary>
+      <p>Candle 1 has a big body. Candle 2 pokes out of its range and closes back inside. Trade against the poke, stop behind it. Half closes in the middle of candle 1, the rest at its other end.</p></details>
+    <details><summary>Sweep (gold)</summary>
+      <p>A candle takes out an earlier high or low and closes back behind it. Trade against it, stop behind the wick. Half closes at 1R, the rest at 2R.</p></details>
+  </section>
+
+  <section class="limits">
+    <h2>Good to know</h2>
+    <ul>
+      <li>Prices come from Dukascopy. Your broker's price can be some points higher or lower, on Nasdaq often by 20 to 40. Fill in your broker's close above and the whole page shifts to it.</li>
+      <li>GitHub checks the market about every 15 minutes, but its free timer often comes late. Look at the age of a signal before you do anything.</li>
+      <li>In the test, a candle that touches both stop and target counts as a loss. Costs are included. Overnight fees and price jumps on big news are not.</li>
+      <li>A good result in the past can stop at any time. This page shows my own tests. It is not advice.</li>
+      <li>The ideas (daily pivot, fair value gap, candle range) are public. This page is not connected with any trading group or broker.</li>
+    </ul>
+  </section>
+</main>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

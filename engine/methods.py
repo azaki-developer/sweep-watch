@@ -1,0 +1,32 @@
+"""All methods with their fixed settings. Change a number here only together with a new backtest."""
+from .bars import MIN, T, resample
+from .rules import crt, fvg, sweep
+from .trade import play
+
+METHODS = [
+    dict(id="nas-gap", market="NAS100", tf=15, name="Gap with the trend", rule=fvg, args=dict(hours=(10, 15), min_gap_atr=0.01), one_per_day=True),
+    dict(id="gold-crt-15", market="XAUUSD", tf=15, name="CRT 15 min", rule=crt, args={}),
+    dict(id="gold-crt-60", market="XAUUSD", tf=60, name="CRT 1 hour", rule=crt, args={}),
+    dict(id="gold-sweep-15", market="XAUUSD", tf=15, name="Sweep 15 min", rule=sweep, args={}),
+    dict(id="gold-sweep-60", market="XAUUSD", tf=60, name="Sweep 1 hour", rule=sweep, args={}),
+]
+METHODS += [{**m, "id": m["id"] + "-kl", "name": m["name"] + " + key level", "bias": True} for m in list(METHODS)]
+BY_ID = {m["id"]: m for m in METHODS}
+
+
+def candles(bars15, tf):
+    """Finished candles only: the last big candle is dropped while it is still growing."""
+    if tf == 15:
+        return bars15
+    big = resample(bars15, tf)
+    if big and big[-1][T] + tf * MIN > bars15[-1][T] + 15 * MIN:
+        big.pop()
+    return big
+
+
+def trades(m, bars, late=0):
+    """bars = finished candles of the method's own size. Returns [(signal, outcome)]."""
+    sig = m["rule"](bars, m["market"], m["tf"], **m["args"])
+    if m.get("bias"):
+        sig = [s for s in sig if s.with_bias]
+    return play(sig, bars, one_per_day=m.get("one_per_day", False), late=late)

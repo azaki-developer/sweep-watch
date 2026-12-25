@@ -1,0 +1,6 @@
+{
+  "alert_methods": [],
+  "quiet_hours_polish_time": [22.5, 7],
+  "newest_minutes": { "github": 75, "pc": 25 },
+  "page": "https://azaki-developer.github.io/sweep-watch/"
+}
