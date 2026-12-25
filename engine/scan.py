@@ -49,7 +49,8 @@ def text_new(m, s, o, now, price, score):
     age = max(0, round((now - s.t) / MIN))
     lines = [f"{'🔼' if buy else '🔻'} <b>{'BUY' if buy else 'SELL'} {MARKET[k]}</b> · {'limit order' if s.kind == 'limit' else 'at market price'}", m["name"], "",
              f"Entry <b>{n(s.entry)}</b>", f"Stop {n(s.sl)} ({n(s.risk)} away)",
-             f"Target 1 {n(s.tp1)}: close half" + (", move the stop to your entry" if s.be else ", leave the stop where it is"), f"Target 2 {n(s.tp2)}: close the rest", ""]
+             *([f"Target {n(s.tp2)}: close everything"] if s.tp1 == s.tp2 else
+               [f"Target 1 {n(s.tp1)}: close half" + (", move the stop to your entry" if s.be else ", leave the stop where it is"), f"Target 2 {n(s.tp2)}: close the rest"]), ""]
     if s.kind == "limit":
         lines += [f"Delete the order at {pl(s.expires)}, or if price touches {n(s.cancel)} before it fills."]
         if o["status"] != "waiting":
@@ -61,12 +62,14 @@ def text_new(m, s, o, now, price, score):
               "Prices are from Dukascopy. If your broker shows a different price right now, shift every level by that difference."]
     if score:
         a = score["all"]
+        if not score["pass"]:
+            lines += ["🧪 <b>Practice only.</b> This method failed my test, so don't use real money."]
         lines += [f"Test 2019–2026: {a['n']} trades, {a['win']:.0f}% wins, {a['avg']:+.2f}R per trade after costs, longest losing run {a['streak']}."]
     return "\n".join(lines + ["This is a signal from my own test, not advice."])
 
 
 NEWS = dict(filled="📍 Order filled at {e}. Stop {sl}.", tp1="🎯 Target 1 reached. Close half{be}.", tp2="🏁 Target 2 reached. Trade finished: {r:+.1f}R after costs.",
-            stop="🛑 Stop hit. Trade finished: {r:+.1f}R after costs.", be="↩️ Price came back to the entry. The rest is closed: {r:+.1f}R after costs.",
+            target="🏁 Target reached. Trade finished: {r:+.1f}R after costs.", stop="🛑 Stop hit. Trade finished: {r:+.1f}R after costs.", be="↩️ Price came back to the entry. The rest is closed: {r:+.1f}R after costs.",
             cancelled="✖️ Price ran away first. Delete the order at {e}.", expired="⌛ Time is up. Delete the order at {e}.",
             replaced="🔁 A newer gap replaces this one. Delete the order at {e}.", time="⏱ Open too long. Close the rest: {r:+.1f}R after costs.")
 
@@ -77,13 +80,14 @@ def alerts(rows, allowed, now, newest, price, scores):
     for m, s, o in rows:
         if m["id"] not in allowed:
             continue
-        head = f"<b>{'BUY' if s.side > 0 else 'SELL'} {MARKET[s.market]}</b> from {pl(s.t, '%d %b %H:%M')} · {m['name']}\n"
+        practice = "" if scores.get(m["id"], {}).get("pass", True) else "🧪 Practice · "
+        head = f"{practice}<b>{'BUY' if s.side > 0 else 'SELL'} {MARKET[s.market]}</b> from {pl(s.t, '%d %b %H:%M')} · {m['name']}\n"
         if now - s.t <= newest * MIN:
             out.append((s.t, f"{s.id}:new", text_new(m, s, o, now, price, scores.get(m["id"]))))
         for kind, t in o["events"]:
             known = t + m["tf"] * MIN
             if now - known <= newest * MIN:
-                out.append((known, f"{s.id}:{kind}", head + NEWS[kind].format(e=num(s.entry, s.market), sl=num(s.sl, s.market), r=net(s, o) or 0, be=" and move the stop to your entry" if s.be else "")))
+                out.append((known, f"{s.id}:{kind}", head + NEWS["target" if kind == "tp2" and s.tp1 == s.tp2 else kind].format(e=num(s.entry, s.market), sl=num(s.sl, s.market), r=net(s, o) or 0, be=" and move the stop to your entry" if s.be else "")))
     return [(i, x) for _, i, x in sorted(out)]
 
 

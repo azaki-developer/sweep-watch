@@ -5,12 +5,14 @@ from .trade import play
 
 METHODS = [
     dict(id="nas-gap", market="NAS100", tf=15, name="Gap with the trend", rule=fvg, args=dict(hours=(10, 15), min_gap_atr=0.01), one_per_day=True),
+    dict(id="nas-gap-plus", market="NAS100", tf=15, name="Gap, stricter", rule=fvg, args=dict(hours=(10, 15), min_gap_atr=0.01, tp=(3.0, 3.0), ema2=800, busy=480),
+         one_per_day=True, bias=True),
     dict(id="gold-crt-15", market="XAUUSD", tf=15, name="CRT 15 min", rule=crt, args={}),
     dict(id="gold-crt-60", market="XAUUSD", tf=60, name="CRT 1 hour", rule=crt, args={}),
     dict(id="gold-sweep-15", market="XAUUSD", tf=15, name="Sweep 15 min", rule=sweep, args={}),
     dict(id="gold-sweep-60", market="XAUUSD", tf=60, name="Sweep 1 hour", rule=sweep, args={}),
 ]
-METHODS += [{**m, "id": m["id"] + "-kl", "name": m["name"] + " + key level", "bias": True} for m in list(METHODS)]
+METHODS += [{**m, "id": m["id"] + "-kl", "name": m["name"] + " + key level", "bias": True} for m in list(METHODS) if not m.get("bias")]
 BY_ID = {m["id"]: m for m in METHODS}
 
 
@@ -24,9 +26,12 @@ def candles(bars15, tf):
     return big
 
 
-def trades(m, bars, late=0):
-    """bars = finished candles of the method's own size. Returns [(signal, outcome)]."""
+def signals(m, bars):
+    """bars = finished candles of the method's own size."""
     sig = m["rule"](bars, m["market"], m["tf"], **m["args"])
-    if m.get("bias"):
-        sig = [s for s in sig if s.with_bias]
-    return play(sig, bars, one_per_day=m.get("one_per_day", False), late=late)
+    return [s for s in sig if s.with_bias] if m.get("bias") else sig
+
+
+def trades(m, bars, late=0):
+    """Returns [(signal, outcome)]."""
+    return play(signals(m, bars), bars, one_per_day=m.get("one_per_day", False), late=late)

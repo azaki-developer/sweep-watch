@@ -1,4 +1,4 @@
-import { Chart } from "./chart.js?v=1";
+import { Chart } from "./chart.js?v=2";
 
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const DATA = LOCAL ? "_dev_data.json" : "https://raw.githubusercontent.com/azaki-developer/sweep-watch/data/data.json";
@@ -21,7 +21,10 @@ const R = (r) => `${r > 0 ? "+" : r < 0 ? "\u2212" : ""}${Math.abs(r).toFixed(1)
 const R2 = (r) => `${r > 0 ? "+" : r < 0 ? "\u2212" : ""}${Math.abs(r).toFixed(2)}`;
 const score = (id) => st.scores?.methods.find((x) => x.id === id);
 const baseMethods = () => (st.scores?.methods || []).filter((x) => x.market === st.market && !x.id.endsWith("-kl"));
-const current = () => (st.method[st.market] || baseMethods()[0]?.id || "") + (st.kl ? "-kl" : "");
+const kl = (id) => (st.kl && score(id + "-kl") ? id + "-kl" : id); // the version that follows the key level, if there is one
+const current = () => kl(st.method[st.market] || baseMethods()[0]?.id || "");
+const say = (s) => (s.status === "tp2" && s.tp1 === s.tp2 ? "target reached" : SAY[s.status]);
+const marks = (m) => (m.pass ? "✓ passed, alerts on" : `${m.marks.filter(Boolean).length} of ${m.marks.length} marks, practice only`);
 
 function shiftOf(m) { // difference between your broker and Dukascopy, saved in this browser only
   const s = JSON.parse(localStorage.getItem("shift-" + m) || "null");
@@ -58,9 +61,9 @@ function draw(keepView = false) {
 function drawMethods() {
   const box = $("methods"); box.replaceChildren();
   for (const m of baseMethods()) {
-    const v = score(m.id + (st.kl ? "-kl" : "")), b = document.createElement("button");
+    const v = score(kl(m.id)), b = document.createElement("button");
     b.setAttribute("role", "radio"); b.setAttribute("aria-checked", current() === v.id);
-    b.append(m.name); const s = document.createElement("small"); s.textContent = v.pass ? "✓ passed, alerts on" : "✗ failed the test, practice only"; b.append(s);
+    b.append(m.name); const s = document.createElement("small"); s.textContent = marks(v); b.append(s);
     b.onclick = () => { st.method[st.market] = m.id; st.pick = null; draw(true); };
     box.append(b);
     if (current() === v.id && box.scrollWidth > box.clientWidth) box.scrollLeft = b.offsetLeft - box.offsetLeft - 12;
@@ -78,11 +81,11 @@ function drawLog(sig) {
     const t = document.createElement("time"); t.textContent = HM.format(s.t); t.dateTime = new Date(s.t).toISOString();
     const w = document.createElement("span"), bb = document.createElement("b"); bb.textContent = s.side > 0 ? "▲ Buy" : "▼ Sell"; w.append(bb, ` ${s.kind === "limit" ? "limit " : ""}at ${num(s.e)}`);
     const r = document.createElement("span"); r.className = "res"; r.textContent = s.r !== null && s.end ? R(s.r) : s.status === "waiting" || s.status === "open" ? "now" : "–";
-    const sub = document.createElement("span"); sub.className = "sub"; sub.textContent = SAY[s.status];
+    const sub = document.createElement("span"); sub.className = "sub"; sub.textContent = say(s);
     b.append(t, w, r, sub);
     if (on) {
       const dl = document.createElement("dl");
-      const rows = [["Stop", `${num(s.sl)}  (${num(Math.abs(s.e - s.sl))} away)`], ["Target 1", num(s.tp1)], ["Target 2", num(s.tp2)]];
+      const rows = [["Stop", `${num(s.sl)}  (${num(Math.abs(s.e - s.sl))} away)`], ...(s.tp1 === s.tp2 ? [["Target", num(s.tp2)]] : [["Target 1", num(s.tp1)], ["Target 2", num(s.tp2)]])];
       if (s.kind === "limit") rows.push(["Delete order", `at ${HM.format(s.expires)} or at ${num(s.cancel)}`]);
       rows.push(["Key level", s.bias ? "same direction" : "against it"]);
       for (const [a, c] of rows) { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = a; dd.textContent = c; dl.append(dt, dd); }
@@ -103,10 +106,10 @@ function pick(id, move) {
 function drawTest() {
   const S = st.scores; if (!S) return;
   $("verdict").textContent = S.verdict; $("marks").textContent = S.marks_text;
-  const t = $("table"); t.innerHTML = "<thead><tr><th>Method</th><th>Trades 2019–2024</th><th>Wins</th><th>R per trade 2019–2024</th><th>Profit factor</th><th>With double costs</th><th>One candle late</th><th>R per trade 2025–2026</th><th>Longest losing run</th><th>Verdict</th></tr></thead><tbody></tbody>";
+  const t = $("table"); t.innerHTML = "<thead><tr><th>Method</th><th>Trades 2019–2024</th><th>Wins</th><th>R per trade 2019–2024</th><th>Profit factor</th><th>With double costs</th><th>One candle late</th><th>Strict fills</th><th>R per trade 2025–2026</th><th>Longest losing run</th><th>Verdict</th></tr></thead><tbody></tbody>";
   for (const m of S.methods) {
     const tr = document.createElement("tr");
-    for (const v of [`${NAMES[m.market]}: ${m.name}`, m.main.n.toLocaleString("en-US").replace(",", "\u202f"), `${m.main.win.toFixed(0)}%`, R2(m.main.avg), m.main.pf.toFixed(2), R2(m.twice.avg), R2(m.late.avg), R2(m.fresh.avg), m.all.streak, m.pass ? "✓ passed" : "✗ failed"]) { const td = document.createElement("td"); td.textContent = v; tr.append(td); }
+    for (const v of [`${NAMES[m.market]}: ${m.name}`, m.main.n.toLocaleString("en-US").replace(",", "\u202f"), `${m.main.win.toFixed(0)}%`, R2(m.main.avg), m.main.pf.toFixed(2), R2(m.twice.avg), R2(m.late.avg), R2(m.strict.avg), R2(m.fresh.avg), m.all.streak, m.pass ? "✓ passed" : `${m.marks.filter(Boolean).length} of ${m.marks.length} marks`]) { const td = document.createElement("td"); td.textContent = v; tr.append(td); }
     t.tBodies[0].append(tr);
   }
   drawCurve(S);
@@ -114,7 +117,10 @@ function drawTest() {
 
 function drawCurve(S) {
   const box = $("curve"), W = Math.max(320, box.clientWidth), small = W < 620, H = small ? 260 : 320, L = 44, RR = small ? 104 : 170, T = 14, B = 26;
-  const base = S.methods.filter((m) => !m.id.endsWith("-kl")), list = base.map((m, i) => ({ ...S.methods.find((x) => x.id === m.id + (st.kl ? "-kl" : "")), color: `var(${COLORS[i]})` }));
+  $("curve-title").textContent = `${NAMES[st.market]}: every trade added up, after costs, in R (1 R = the money risked on one trade)`;
+  const list = baseMethods().map((m, i) => ({ ...score(kl(m.id)), color: `var(${COLORS[i]})` }));
+  const mine = list.find((m) => m.id === current()), tail = "strict fills";
+  if (mine) list.push({ ...mine, name: tail, curve: mine.curve_strict, dash: true }); // the unkind version of the chosen method
   const t0 = Date.UTC(2019, 0, 1), t1 = Date.UTC(2027, 0, 1), all = list.flatMap((m) => m.curve.map((p) => p[1]));
   let lo = Math.min(0, ...all), hi = Math.max(0, ...all); const step = [10, 20, 50, 100, 200, 250, 500, 1000].find((s) => (hi - lo) / s <= 6) || 1000;
   lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
@@ -124,8 +130,8 @@ function drawCurve(S) {
   const xf = X(Date.UTC(2025, 0, 1)); sv.push(`<line x1="${xf}" x2="${xf}" y1="${T}" y2="${H - B}" stroke="var(--rule)"/><text x="${xf + 5}" y="${T + 9}">${small ? "new" : "new data"}</text>`);
   const ends = list.map((m) => ({ m, y: Y(m.curve[m.curve.length - 1][1]) })).sort((a, b) => a.y - b.y); ends.forEach((e, i) => { if (i && e.y < ends[i - 1].y + 17) e.y = ends[i - 1].y + 17; });
   const over = ends.length ? ends[ends.length - 1].y - (H - B) : 0; if (over > 0) ends.forEach((e) => (e.y -= over));
-  for (const m of list) sv.push(`<path d="M${m.curve.map((p) => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("L")}" fill="none" stroke="${m.color}" stroke-width="2" stroke-linejoin="round"/>`);
-  for (const e of ends) sv.push(`<circle cx="${W - RR + 9}" cy="${e.y}" r="4" fill="${e.m.color}"/><text class="name" x="${W - RR + 18}" y="${e.y + 4.5}">${small ? e.m.name.replace(" + key level", "").replace("Gap with the trend", "Gap") : e.m.name.replace(" + key level", "")}</text>`);
+  for (const m of list) sv.push(`<path d="M${m.curve.map((p) => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("L")}" fill="none" stroke="${m.color}" stroke-width="2" stroke-linejoin="round"${m.dash ? ' stroke-dasharray="2 4" stroke-linecap="round"' : ""}/>`);
+  for (const e of ends) sv.push(`<circle cx="${W - RR + 9}" cy="${e.y}" r="${e.m.dash ? 3 : 4}" fill="${e.m.dash ? "none" : e.m.color}" stroke="${e.m.color}" stroke-width="${e.m.dash ? 1.5 : 0}"/><text class="name" x="${W - RR + 18}" y="${e.y + 4.5}">${small ? e.m.name.replace(" + key level", "").replace("Gap with the trend", "Gap") : e.m.name.replace(" + key level", "")}</text>`);
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lines: total result per method since 2019. The table below has the numbers.">${sv.join("")}<line id="hair" y1="${T}" y2="${H - B}" stroke="var(--soft)" visibility="hidden"/></svg>`;
   const svg = box.firstChild; let tip = document.querySelector(".tip"); tip?.remove();
   svg.onpointermove = (e) => {
@@ -140,7 +146,7 @@ function drawCurve(S) {
 
 async function load(first) {
   try {
-    const [d, s] = await Promise.all([fetch(`${DATA}?t=${Math.floor(Date.now() / MIN)}`).then((r) => { if (!r.ok) throw r.status; return r.json(); }), st.scores || fetch("scores.json?v=1").then((r) => r.json())]);
+    const [d, s] = await Promise.all([fetch(`${DATA}?t=${Math.floor(Date.now() / MIN)}`).then((r) => { if (!r.ok) throw r.status; return r.json(); }), st.scores || fetch("scores.json", { cache: "no-cache" }).then((r) => r.json())]);
     const same = st.data?.made === d.made; st.data = d; st.scores = s;
     if (first && !localStorage.getItem("market")) { const p = s.methods.find((m) => m.pass); if (p) st.market = p.market; if (p?.id.endsWith("-kl")) st.kl = true; }
     if (first || !same) draw(!first); else draw(true);

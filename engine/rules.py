@@ -86,11 +86,15 @@ def utc_weekday(y, m, d):
 
 
 def fvg(bars, market, tf=15, ema_n=200, hours=None, min_gap_atr=0.0, buf_atr=0.1, valid_h=6, far_edge=True,
-        tp=(2.0, 5.0), cancel_atr=0.2, trend=None):
+        tp=(2.0, 5.0), cancel_atr=0.2, trend=None, ema2=None, busy=None):
     """Fair value gap in the direction of the trend (EMA200). Limit order inside the gap, stop behind candle 1,
     target 1 = 2R (half), target 2 = 5R. The order dies after valid_h hours, or if price runs away first.
-    hours = (from, to) in New York time, for the closing time of the third candle."""
+    hours = (from, to) in New York time, for the closing time of the third candle.
+    ema2 = a second, slower average that must agree. busy = only when the last 14 candles move more than the average of that many candles."""
     out, a, kl, e200 = [], atr(bars), key_levels(bars), trend or ema(bars, ema_n)
+    slow, run = ema(bars, ema2) if ema2 else None, [0.0]
+    for x in a if busy else ():
+        run.append(run[-1] + (x or 0))
     for i in range(20, len(bars)):
         c1, c3 = bars[i - 2], bars[i]
         if e200[i] is None or kl[i] is None or c3[T] - c1[T] != 2 * tf * MIN:
@@ -105,6 +109,10 @@ def fvg(bars, market, tf=15, ema_n=200, hours=None, min_gap_atr=0.0, buf_atr=0.1
         else:
             continue
         if abs(near - far) < min_gap_atr * a[i]:
+            continue
+        if slow and (slow[i] is None or (c3[C] > slow[i]) != (side > 0)):
+            continue
+        if busy and (i < busy + 14 or a[i] <= (run[i] - run[i - busy]) / busy):
             continue
         e = far if far_edge else near
         sl = stop - side * buf_atr * a[i]

@@ -71,7 +71,8 @@ def follow(sig, bars, max_ms, replaced_at=None):
             continue                                              # no target on the candle that fills the order
         if not got1 and hi >= s * sig.tp1:
             got1, r = True, 0.5 * abs(sig.tp1 - e) / risk
-            ev.append(("tp1", b[T]))
+            if sig.tp1 != sig.tp2:
+                ev.append(("tp1", b[T]))
             if sig.be:
                 stop = e
                 if hi < s * sig.tp2 and s * b[C] <= s * e:

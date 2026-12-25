@@ -198,7 +198,7 @@ export class Chart {
     if (keyLabel) tag("Daily key level", Math.min(keyLabel.x, w - 90), keyLabel.y - 11, C.key);
     if (T) {
       const xb = Math.max(X(tb), X(ta) + 24), xl = Math.min(w - 6, xb + 6), out = xb + 150 < w; let used = [];
-      for (const [s, p] of [["Entry", T.e], ["Stop", T.sl], ["Target 1", T.tp1], ["Target 2", T.tp2]]) {
+      for (const [s, p] of [["Entry", T.e], ["Stop", T.sl], ...(T.tp1 === T.tp2 ? [["Target", T.tp2]] : [["Target 1", T.tp1], ["Target 2", T.tp2]])]) {
         let y = Math.max(9, Math.min(h - 9, Y(p))); while (used.some((u) => Math.abs(u - y) < 16)) y += p >= T.e ? -16 : 16; used.push(y);
         tag(`${s} ${this.num(p)}`, out ? xb + 8 : xl, y, C.ink, out ? "left" : "right");
       }
