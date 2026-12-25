@@ -1,4 +1,4 @@
-import { Chart } from "./chart.js?v=2";
+import { Chart } from "./chart.js?v=3";
 
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const DATA = LOCAL ? "_dev_data.json" : "https://raw.githubusercontent.com/azaki-developer/sweep-watch/data/data.json";
@@ -9,7 +9,7 @@ const f = (o) => new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, ...o });
 const HM = f({ hour: "2-digit", minute: "2-digit" }), DAY = f({ weekday: "long", day: "numeric", month: "long" }), DHM = f({ weekday: "short", hour: "2-digit", minute: "2-digit" });
 const COLORS = ["--s1", "--s2", "--s3", "--s4", "--s5"];
 const SAY = { waiting: "order is waiting", open: "trade is open", cancelled: "order deleted: price ran away first", expired: "order deleted: time was up", replaced: "order replaced by a newer gap",
-  stop: "stop hit", tp1_be: "target 1, then back to entry", tp1_stop: "target 1, then stop", tp2: "both targets reached", time: "closed: open too long" };
+  stop: "stop hit", tp1_be: "target 1, then back to entry", tp1_stop: "target 1, then stop", tp2: "both targets reached", trail: "closed at the moved stop", day: "closed at the end of the session", time: "closed: open too long" };
 
 const st = { market: localStorage.getItem("market") || "NAS100", tf: 15, method: {}, kl: false, pick: null, data: null, scores: null };
 const chart = new Chart($("chart"), { onPick: (m) => pick(m.id, false) });
@@ -24,7 +24,7 @@ const baseMethods = () => (st.scores?.methods || []).filter((x) => x.market === 
 const kl = (id) => (st.kl && score(id + "-kl") ? id + "-kl" : id); // the version that follows the key level, if there is one
 const current = () => kl(st.method[st.market] || baseMethods()[0]?.id || "");
 const say = (s) => (s.status === "tp2" && s.tp1 === s.tp2 ? "target reached" : SAY[s.status]);
-const marks = (m) => (m.pass ? "✓ passed, alerts on" : `${m.marks.filter(Boolean).length} of ${m.marks.length} marks, practice only`);
+const marks = (m) => (`${m.pass ? "✓ passed" : `${m.marks.filter(Boolean).length} of ${m.marks.length} marks`}, ${st.data?.alerts?.includes(m.id) ? (m.pass ? "alerts on" : "practice alerts on") : "no alerts"}`);
 
 function shiftOf(m) { // difference between your broker and Dukascopy, saved in this browser only
   const s = JSON.parse(localStorage.getItem("shift-" + m) || "null");
@@ -34,8 +34,9 @@ function market() { // the numbers of this market, moved to your broker's price
   const d = st.data?.markets[st.market]; if (!d) return null;
   const k = shiftOf(st.market); if (!k) return d;
   const mv = (o, keys) => { const c = { ...o }; for (const q of keys) if (c[q]) c[q] += k; return c; };
+  const tr = (s) => (s.trail ? { stop: s.stop + k, moves: s.moves.map((q) => [q[0], q[1] + k]) } : {});
   return { bars: d.bars.map((b) => [b[0], b[1] + k, b[2] + k, b[3] + k, b[4] + k]), days: d.days.map((x) => [x[0], x[1] + k, x[2] + k, x[3] + k]),
-    signals: d.signals.map((s) => ({ ...mv(s, ["e", "sl", "tp1", "tp2", "cancel"]), info: mv(s.info || {}, ["near", "far", "crh", "crl", "poke", "level", "confirm"]) })) };
+    signals: d.signals.map((s) => ({ ...mv(s, ["e", "sl", "tp1", "tp2", "cancel"]), ...tr(s), info: mv(s.info || {}, ["near", "far", "crh", "crl", "poke", "level", "confirm"]) })) };
 }
 
 function draw(keepView = false) {
@@ -85,7 +86,7 @@ function drawLog(sig) {
     b.append(t, w, r, sub);
     if (on) {
       const dl = document.createElement("dl");
-      const rows = [["Stop", `${num(s.sl)}  (${num(Math.abs(s.e - s.sl))} away)`], ...(s.tp1 === s.tp2 ? [["Target", num(s.tp2)]] : [["Target 1", num(s.tp1)], ["Target 2", num(s.tp2)]])];
+      const rows = [[s.trail ? "First stop" : "Stop", `${num(s.sl)}  (${num(Math.abs(s.e - s.sl))} away)`], ...(s.trail ? [[s.end ? "Last stop" : "Stop now", num(s.stop)], ["Target", "none, the stop follows"]] : s.tp1 === s.tp2 ? [["Target", num(s.tp2)]] : [["Target 1", num(s.tp1)], ["Target 2", num(s.tp2)]])];
       if (s.kind === "limit") rows.push(["Delete order", `at ${HM.format(s.expires)} or at ${num(s.cancel)}`]);
       rows.push(["Key level", s.bias ? "same direction" : "against it"]);
       for (const [a, c] of rows) { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = a; dd.textContent = c; dl.append(dt, dd); }
@@ -148,7 +149,7 @@ async function load(first) {
   try {
     const [d, s] = await Promise.all([fetch(`${DATA}?t=${Math.floor(Date.now() / MIN)}`).then((r) => { if (!r.ok) throw r.status; return r.json(); }), st.scores || fetch("scores.json", { cache: "no-cache" }).then((r) => r.json())]);
     const same = st.data?.made === d.made; st.data = d; st.scores = s;
-    if (first && !localStorage.getItem("market")) { const p = s.methods.find((m) => m.pass); if (p) st.market = p.market; if (p?.id.endsWith("-kl")) st.kl = true; }
+    if (first && !localStorage.getItem("market") && !d.alerts?.length) { const p = s.methods.find((m) => m.pass); if (p) st.market = p.market; if (p?.id.endsWith("-kl")) st.kl = true; }
     if (first || !same) draw(!first); else draw(true);
   } catch (e) {
     $("fresh").textContent = st.data ? $("fresh").textContent : "The prices did not load. Try again in a minute.";

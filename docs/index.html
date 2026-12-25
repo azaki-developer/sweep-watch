@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#e9edf0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1216" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317202a'/%3E%3Cpath d='M4 13h24' stroke='%239887ef' stroke-width='2.5'/%3E%3Cpath d='M16 5v22' stroke='%23fff' stroke-width='2'/%3E%3Crect x='12' y='15' width='8' height='8' fill='%23e8703a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header>
@@ -69,6 +69,12 @@
     <h2>The rules</h2>
     <details><summary>Daily key level</summary>
       <p>Add yesterday's high, low and close, and divide by three. Price above this level: look for buys. Price below it: look for sells. Traders also call it the daily pivot.</p></details>
+    <details><summary>Slow trend (gold)</summary>
+      <p>Buys only, on 4-hour candles. When a candle closes above the highest price of the last 60 candles, about ten trading days, buy.</p>
+      <p>The first stop sits three normal candles below the entry (3 × ATR). After every 4-hour candle it moves up, never down. There is no target: the trade ends when price falls back to the stop. About 15 to 20 trades a year, and more than half of the profit can come from a few of them.</p></details>
+    <details><summary>Momentum of the day (Nasdaq)</summary>
+      <p>For every half hour of the New York session I know how far price normally moves from the open, as the mean of the last 14 days. When price closes outside that quiet zone, and on the right side of the 800-candle average, trade in the direction of the move.</p>
+      <p>The stop is the average price of the day and follows it every half hour. Everything closes at 16:00 New York time. The idea comes from a published study of 2024. It has been weak since 2025. No signals on days when New York closes early.</p></details>
     <details><summary>Gap with the trend (Nasdaq)</summary>
       <p>Only between 10:00 and 15:00 New York time, one trade per day. Price must be above its 200-candle average for buys, below it for sells.</p>
       <p>Three candles in a row leave a gap: candle 3 does not touch candle 1. The order waits at the edge of candle 1. The stop sits just behind candle 1. Half closes at 2R, the rest at 5R. If the price first runs away from the gap, or six hours pass, the order is deleted.</p></details>
@@ -93,6 +99,6 @@
     </ul>
   </section>
 </main>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

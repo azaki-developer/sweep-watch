@@ -27,6 +27,8 @@ def load(market):
 def strict(m, bars):
     """The unkind version of the same trades. An order or a target counts only when the price goes one full cost beyond it,
     a candle that touches both the cancel price and the entry counts as no trade, and every night costs 0.02% of the price."""
+    if "walk" in m:
+        return results(trades(m, bars, mode="strict"), m["market"])
     g, keep = COST[m["market"]], []
     for s in signals(m, bars):
         for b in bars[s.i + 1:] if s.kind == "limit" else ():
@@ -86,9 +88,13 @@ def main():
         out = list(ex.map(test, [m["id"] for m in METHODS]))
     good, near = [x for x in out if x["pass"]], max(out, key=lambda x: (sum(x["marks"]), x["main"]["avg"]))
     name = lambda x: f"{'Gold' if x['market'] == 'XAUUSD' else 'Nasdaq'}: {x['name']}"
-    verdict = (f"{len(good)} of {len(out)} versions passed all marks: " + ", ".join(name(x) for x in good) + ". Only these may send alerts." if good
-               else f"Not yet. None of the {len(out)} versions passed all {len(MARKS)} marks, so none of them sends alerts. They stay here for practice. "
-                    f"The closest is {name(near)}, with {sum(near['marks'])} of {len(MARKS)}" + (": its profit disappears when orders fill a little worse than in the test." if all(near["marks"][:-1]) else "."))
+    on = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))["alert_methods"]
+    said = [f"{name(x)} ({sum(x['marks'])} of {len(MARKS)} marks)" for x in out if x["id"] in on]
+    verdict = (f"{len(good)} of {len(out)} versions passed all marks: " + ", ".join(name(x) for x in good) + "." if good
+               else f"Not yet. None of the {len(out)} versions passed all {len(MARKS)} marks, so nothing here is ready for real money. "
+                    f"The closest is {name(near)}. It misses: {', '.join(k for k, v in zip(MARKS, near['marks']) if not v)}.")
+    if said:
+        verdict += f" Practice alerts for a demo account are on for {' and '.join(said)}."
     (ROOT / "docs" / "scores.json").write_text(json.dumps(dict(verdict=verdict, methods=out,
         marks_text=NOTE), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"{'version':22}{'n':>6}{'win%':>6}{'avgR':>7}{'PF':>6}{'2xcost':>8}{'late':>7}{'2025-26':>9}{'(n)':>6}{'PF':>6}{'streak':>7}  marks")
@@ -122,6 +128,10 @@ def write_results(out, verdict):
           "After the posted Nasdaq method failed, I tried 44 versions to find something better: 40 for the Nasdaq gap (5 exits x 4 directions x 2 volatility settings; two of them are the posted method itself, with and without the key level) and 4 for gold on 4-hour candles.",
           "The best one was chosen with the years 2019–2022 only. The years 2023–2026 had no vote. With so many tries, a part of any good result is luck, so read its numbers with care.", "",
           "\"Strict fills\": an order or a target counts only when the price goes one full cost beyond it, a candle that touches both the cancel price and the entry counts as no trade, and every night costs 0.02% of the price."]
+    t += ["", "## How the two methods with a moving stop were found", "",
+          "On 25 December 2026 I tested 77 more versions, with fixed plans written before each result: ideas from published studies (London breakout, opening range, momentum of the day, slow trend) and popular 30-minute rules (key level retest, order blocks, gaps, sweeps, pin bars).",
+          "In each family the winner was chosen with 2019–2022 only. \"Slow trend\" for gold and \"Momentum of the day\" for Nasdaq are two of these winners. Both miss one mark. The popular 30-minute rules lost money after costs in 27 of 28 versions.",
+          "Together with the earlier 44 versions this is a lot of tries, so expect worse results in real life than in the table."]
     t += ["", "## Data", ""] + [f"- {'Gold' if k == 'XAUUSD' else 'Nasdaq 100'}: {count[k]:,} candles of 15 minutes, {first[k]} to {last[k]}, bid price.".replace(",", " ", 1) for k in first]
     t += ["- Overnight fees are only in the strict version. Worse prices in fast markets, beyond the cost above, are not included.", ""]
     (ROOT / "RESULTS.md").write_text("\n".join(t), encoding="utf-8")

@@ -122,7 +122,7 @@ export class Chart {
     let ta = 0, tb = 0;
     if (T) {
       ta = this.index(T.t - 1) + 1; tb = T.end ? this.index(T.end) + 1 : this.bars.length + 2;
-      if (X(tb) > 0 && X(ta) < w) { lo = Math.min(lo, T.sl, T.tp2); hi = Math.max(hi, T.sl, T.tp2); }
+      if (X(tb) > 0 && X(ta) < w) { const last = T.trail ? T.stop : T.tp2; lo = Math.min(lo, T.sl, last); hi = Math.max(hi, T.sl, last); }
     }
     if (!(hi > lo)) { hi = lo + 1; }
     const pad = (hi - lo) * 0.07; lo -= pad; hi += pad;
@@ -167,11 +167,16 @@ export class Chart {
     // chosen trade
     if (T) {
       const xa = X(ta), xb = Math.max(X(tb), xa + 24), rect = (p, q, c, al) => { g.globalAlpha = al; g.fillStyle = c; g.fillRect(xa, Math.min(Y(p), Y(q)), xb - xa, Math.abs(Y(p) - Y(q))); g.globalAlpha = 1; };
-      rect(T.e, T.sl, C.dn, 0.13); rect(T.e, T.tp2, C.up, 0.1); rect(T.e, T.tp1, C.up, 0.1);
+      rect(T.e, T.sl, C.dn, 0.13); if (!T.trail) { rect(T.e, T.tp2, C.up, 0.1); rect(T.e, T.tp1, C.up, 0.1); }
+      if (T.trail) { // the stop as steps
+        g.strokeStyle = C.dn; g.lineWidth = 2; g.beginPath(); g.moveTo(xa, Y(T.sl)); let y = Y(T.sl);
+        for (const [t, v] of T.moves) { const x = X(this.index(t - 1) + 1); g.lineTo(x, y); y = Y(v); g.lineTo(x, y); }
+        g.lineTo(xb, y); g.stroke();
+      }
       if (T.info?.near) { const xc = X(ta - 2); g.globalAlpha = 0.28; g.fillStyle = C.key; g.fillRect(xc, Math.min(Y(T.info.near), Y(T.info.far)), xb - xc, Math.max(1.5, Math.abs(Y(T.info.near) - Y(T.info.far)))); g.globalAlpha = 1; }
       if (T.info?.crh) { const xc = X(ta - 2); g.strokeStyle = C.key; g.lineWidth = 1.5; g.strokeRect(xc, Y(T.info.crh), xb - xc, Y(T.info.crl) - Y(T.info.crh)); }
       if (T.info?.level) { g.strokeStyle = C.key; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(this.index(T.info.since)), Y(T.info.level)); g.lineTo(xa, Y(T.info.level)); g.stroke(); }
-      for (const [p, c] of [[T.sl, C.dn], [T.e, C.ink], [T.tp1, C.up], [T.tp2, C.up]]) { g.strokeStyle = c; g.lineWidth = 1.25; g.beginPath(); g.moveTo(xa, Y(p)); g.lineTo(xb, Y(p)); g.stroke(); }
+      for (const [p, c] of (T.trail ? [[T.e, C.ink]] : [[T.sl, C.dn], [T.e, C.ink], [T.tp1, C.up], [T.tp2, C.up]])) { g.strokeStyle = c; g.lineWidth = 1.25; g.beginPath(); g.moveTo(xa, Y(p)); g.lineTo(xb, Y(p)); g.stroke(); }
     }
 
     // candles
@@ -198,7 +203,7 @@ export class Chart {
     if (keyLabel) tag("Daily key level", Math.min(keyLabel.x, w - 90), keyLabel.y - 11, C.key);
     if (T) {
       const xb = Math.max(X(tb), X(ta) + 24), xl = Math.min(w - 6, xb + 6), out = xb + 150 < w; let used = [];
-      for (const [s, p] of [["Entry", T.e], ["Stop", T.sl], ...(T.tp1 === T.tp2 ? [["Target", T.tp2]] : [["Target 1", T.tp1], ["Target 2", T.tp2]])]) {
+      for (const [s, p] of [["Entry", T.e], ["Stop", T.trail ? T.stop : T.sl], ...(T.trail ? [] : T.tp1 === T.tp2 ? [["Target", T.tp2]] : [["Target 1", T.tp1], ["Target 2", T.tp2]])]) {
         let y = Math.max(9, Math.min(h - 9, Y(p))); while (used.some((u) => Math.abs(u - y) < 16)) y += p >= T.e ? -16 : 16; used.push(y);
         tag(`${s} ${this.num(p)}`, out ? xb + 8 : xl, y, C.ink, out ? "left" : "right");
       }

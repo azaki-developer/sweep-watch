@@ -1,0 +1,31 @@
+name: check and release
+# Every change is tested. When a tested version reaches the main branch, the bot tells me that it is live.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rules, alerts and secrets check
+        run: python3 -m unittest -v
+      - name: Web page code
+        run: for f in docs/*.js; do cp "$f" /tmp/page.mjs && node --check /tmp/page.mjs; done
+  tell:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Message to my Telegram
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEXT: "✅ Sweep Watch: a new version passed all checks on GitHub and is live. This message came from GitHub."
+        run: python3 -m engine.telegram

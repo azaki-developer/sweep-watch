@@ -59,5 +59,5 @@ def send(text, quiet=False):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     where = "GitHub" if os.environ.get("GITHUB_ACTIONS") else "your PC"
-    send(f"✅ Test message from {where}. This connection works.")
+    send(os.environ.get("TEXT") or f"✅ Test message from {where}. This connection works.")
     print("sent, look at your phone")

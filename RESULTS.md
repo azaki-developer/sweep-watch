@@ -1,6 +1,6 @@
 # Test results
 
-Not yet. None of the 11 versions passed all 7 marks, so none of them sends alerts. They stay here for practice. The closest is Nasdaq: Gap, stricter, with 6 of 7: its profit disappears when orders fill a little worse than in the test.
+Not yet. None of the 13 versions passed all 7 marks, so nothing here is ready for real money. The closest is Gold: Slow trend. It misses: at least 100 trades. Practice alerts for a demo account are on for Gold: Slow trend (6 of 7 marks) and Nasdaq: Momentum of the day (6 of 7 marks).
 
 All numbers are after costs (gold 0.015% of the price per trade, Nasdaq 0.01%). R = the money risked on one trade.
 If one candle touches the stop and a target, it counts as a loss.
@@ -9,6 +9,8 @@ The marks, for 2019–2024 after costs: (1) at least 100 trades; (2) at least +0
 
 | Method | Trades 2019–2024 | Wins | R per trade | Profit factor | Double costs | One candle late | Strict fills | Trades 2025–2026 | R per trade | Profit factor | Marks |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Gold: Slow trend | 86 | 48% | +0.43 | 2.21 | +0.42 | +0.37 | +0.31 | 37 | +0.33 | 1.95 | ✗✓✓✓✓✓✓ |
+| Nasdaq: Momentum of the day | 1119 | 41% | +0.20 | 1.44 | +0.16 | +0.13 | +0.10 | 346 | +0.02 | 1.05 | ✓✓✓✓✗✓✓ |
 | Nasdaq: Gap with the trend | 967 | 36% | +0.04 | 1.05 | −0.01 | +0.12 | −0.06 | 295 | +0.11 | 1.16 | ✓✗✗✗✓✓✗ |
 | Nasdaq: Gap, stricter | 755 | 30% | +0.16 | 1.22 | +0.12 | +0.15 | −0.01 | 231 | +0.12 | 1.15 | ✓✓✓✓✓✓✗ |
 | Gold: CRT 15 min | 8475 | 46% | −0.26 | 0.46 | −0.48 | −0.39 | −0.32 | 2858 | −0.16 | 0.63 | ✓✗✗✗✗✗✗ |
@@ -25,6 +27,8 @@ The marks, for 2019–2024 after costs: (1) at least 100 trades; (2) at least +0
 
 | Method | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Gold: Slow trend | +0.54 | +0.85 | −0.07 | +0.18 | +0.67 | +0.37 | +0.52 | −0.03 |
+| Nasdaq: Momentum of the day | +0.11 | +0.08 | +0.33 | +0.25 | +0.29 | +0.15 | −0.09 | +0.14 |
 | Nasdaq: Gap with the trend | +0.05 | −0.30 | −0.06 | +0.28 | −0.01 | +0.23 | +0.00 | +0.20 |
 | Nasdaq: Gap, stricter | +0.01 | +0.28 | −0.05 | +0.38 | +0.01 | +0.32 | +0.06 | +0.16 |
 | Gold: CRT 15 min | −0.33 | −0.19 | −0.26 | −0.26 | −0.27 | −0.24 | −0.21 | −0.11 |
@@ -43,6 +47,12 @@ After the posted Nasdaq method failed, I tried 44 versions to find something bet
 The best one was chosen with the years 2019–2022 only. The years 2023–2026 had no vote. With so many tries, a part of any good result is luck, so read its numbers with care.
 
 "Strict fills": an order or a target counts only when the price goes one full cost beyond it, a candle that touches both the cancel price and the entry counts as no trade, and every night costs 0.02% of the price.
+
+## How the two methods with a moving stop were found
+
+On 25 December 2026 I tested 77 more versions, with fixed plans written before each result: ideas from published studies (London breakout, opening range, momentum of the day, slow trend) and popular 30-minute rules (key level retest, order blocks, gaps, sweeps, pin bars).
+In each family the winner was chosen with 2019–2022 only. "Slow trend" for gold and "Momentum of the day" for Nasdaq are two of these winners. Both miss one mark. The popular 30-minute rules lost money after costs in 27 of 28 versions.
+Together with the earlier 44 versions this is a lot of tries, so expect worse results in real life than in the table.
 
 ## Data
 
